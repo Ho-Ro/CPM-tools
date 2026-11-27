@@ -1,6 +1,7 @@
 
 CPMTOOLS = tar.com tarz.com time.com gunzip.com grep.com be.com \
-u3.com unzip.com zip.com zipdir.com
+u3.com unzip.com zip.com zipdir.com \
+diskedit.com format.com
 
 TESTTOOLS = gunzipb.com gunzipu.com grep_tst.com
 
@@ -10,6 +11,7 @@ CFLAGS = -Wall -Wextra -Wpedantic -std=c89
 
 
 TNYLPO = ./tnylpo
+COMPILE_TP3 = ./compile_tp3.py
 Z80AS = $(TNYLPO) z80as
 MAC = $(TNYLPO) mac
 ZAS = $(TNYLPO) zas
@@ -66,6 +68,11 @@ u3.com: u3.z80
 	$(LINK) u3
 	rm -f u3.rel u3.sym
 
+diskedit.com: diskedit.pas hexio.pas ubios.pas
+	$(COMPILE_TP3) $<
+
+format.com: format.pas ubios.pas
+	$(COMPILE_TP3) $<
 
 # test files to compare buffered and unbuffered fgetc() anf fputc() speed of z88dk libc
 gunzipb.com: gunzip.c Makefile

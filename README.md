@@ -13,6 +13,25 @@ Disk editor for CP/M 3, written in Turbo Pascal by
 [Gerhard Strube](https://mark-ogden.uk/mirrors/www.cirsovius.de/CPM/Projekte/Artikel/TP/DirDisk/DirDisk.html).
 I added track formatting and timestamp preparation for the directory track(s) and improved the user interface.
 
+
+## format
+
+This is a spin-off of diskedit that allows to format a drive using the command line:
+```
+Usage: FORMAT <DRIVE>: [/YES] [/INITDIR] [/FULL] [/VERBOSE]
+  /YES      skip the "delete all data" question
+  /INITDIR  prepare all directory tracks for timestamps
+  /FULL     format complete disk, not only the directory tracks
+  /VERBOSE  show the disk format
+```
+
+## compile_tp3.py
+
+A little tool to compile turbo pascal programs on linux using the tnylpo emulator.
+TP3 is no command-line compiler: turbo.com is a full-screen IDE, so we drive its
+single-letter menus through tnylpo's line-mode console (-b) attached to a pseudo terminal.
+`turbo.com`, `turbo.msg` and `turbo.`ovl` must be in the same directory with all source files.
+
 ## make
 
 This program is a slightly simplified clone of the UNIX utility of the same name.

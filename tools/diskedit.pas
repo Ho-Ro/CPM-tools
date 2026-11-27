@@ -88,14 +88,14 @@ Procedure ShowHeader;
 begin
   GotoXY( 1, 1 );
   LowVideo;
-  Write( 'Disk editor for CP/M PLUS ver. 2.0 (c) 1984 by Gerhard Strube');
+  Write( 'Disk editor for CP/M PLUS ver. 2.1 (c) 1984 by Gerhard Strube');
 end;
 
 
 Procedure Error( no: integer ); { show error message and exit program }
 begin
   GotoXY( 10, INFOLINE );
-  case no of 
+  case no of
     0: Write( 'Program requires CP/M 3.0 (CP/M PLUS).' );
     1: Write( 'Error: Invalid drive.' );
     2: Write( 'Error during seek / read / write.' )
@@ -204,7 +204,7 @@ begin
   LowVideo;
   ShowHeader;
   GotoXY( 1, USRLINE );
-  case Mode of 
+  case Mode of
     ReadSector:   Write( 'READ  ' );
     NextSector:   Write( 'READ  ' );
     WriteSector:  Write( 'WRITE ' );
@@ -389,16 +389,24 @@ begin
   BufferValid := False;            { do not show buffer after formatting }
   for Ftrack := FirstTrack to LastTrack do
     begin
-      if (Ftrack < DirTrack) or (Ftrack = DataTrack) then
+      InfoString := 'FORMAT track ';
+      if (Ftrack < DirTrack) or (Ftrack >= DataTrack) then
         begin
           InitBuffer( False );
-          InfoString := 'FORMAT track '
         end
       else if Ftrack = DirTrack then
-             begin
-               InitBuffer( True );
-               InfoString := 'INITDIR track'
-             end;
+        begin
+          if FormatType = 'I' then
+            begin
+              InitBuffer( True );
+              InfoString := 'INITDIR track '
+            end
+          else
+            begin
+              InitBuffer( False );
+              InfoString := 'FORMAT track '
+            end
+        end;
       GotoXY( 1, USRLINE + 5 );
       Write( InfoString , Ftrack:3 );
       for Psector := 0 to ( MaxSector div LogPerPhy ) - 1 do
@@ -460,6 +468,7 @@ Procedure ModifySector; { change content of log. sector }
 Var
   st:     string[80];
   s:      string[2];
+  v:      integer;
   NewHex: boolean;
 begin
   repeat
@@ -487,35 +496,42 @@ begin
   else
     begin
       j := 1;
+      s := '';
       NewHex := false;
       while j <= length( st ) + 1 do
         begin
-          if ( j = length( st) + 1 ) or ( st [j] = ' ' ) then
+          if ( j = length( st ) + 1 ) or ( st [j] = ' ' ) then
             begin
               if NewHex then
                 begin
                   NewHex := false;
                   if i in [$01..$80] then
-                    if HexVal( s) < 256 then
-                      begin
-                        LogSecBuf [i] := HexVal( s );
-                        i := i + 1
-                      end
-                  else j := length( st ) { terminate }
-                end;
-              s := ' '
-            end
-          else
-            begin
-              NewHex := true;
-              case ord( s[0] ) of 
-                0: s := st[j];
-                1: s := s + st[j];
-                2: s := s[2] + st[j]
+                    begin
+                      v := HexVal(s);
+                      if v < 256 then
+                        begin
+                          LogSecBuf [i] := v;
+                          i := i + 1
+                        end
+                      else
+                        j := length( st ) { bad token, abort }
+                    end
+                else
+                  j := length( st ); { sector full, abort }
+                s := '';
               end
-            end;
-          j := j + 1;
-        end
+          end
+        else
+          begin
+            NewHex := true;
+            case length( s ) of
+              0: s := st[j];
+              1: s := s + st[j];
+              2: s := s[2] + st[j]
+            end
+          end;
+        j := j + 1;
+      end
     end
 end;
 
@@ -542,7 +558,7 @@ begin { MAIN PROGRAMM }
     else
       Cmd := GetCommand( ['Q', 'F', 'R'] );
 
-    case  Cmd of 
+    case  Cmd of
       'R':
            DoDisk( ReadSector );
       'N':
