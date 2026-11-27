@@ -31,6 +31,18 @@ A little tool to compile turbo pascal programs on linux using the tnylpo emulato
 TP3 is no command-line compiler: turbo.com is a full-screen IDE, so we drive its
 single-letter menus through tnylpo's line-mode console (-b) attached to a pseudo terminal.
 `turbo.com`, `turbo.msg` and `turbo.`ovl` must be in the same directory with all source files.
+```
+usage: compile_tp3.py [-h] [--workdir WORKDIR] [--tpa TPA] [--end END] name
+
+positional arguments:
+  name               main source name
+
+options:
+  -h, --help         show this help message and exit
+  --workdir WORKDIR  compile directory
+  --tpa TPA          TPA size in KiB (default: 48)
+  --end END          explicit End address
+```
 
 ## make
 

@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""Compile a Turbo Pascal 3 source under CP/M using tnylpo.
+"""
+Compile a Turbo Pascal 3 source under CP/M using tnylpo.
 
 TP3 has no command-line compiler:
 TURBO.COM is a full-screen IDE, so we drive its single-letter menus
 through tnylpo's line-mode console (-b) attached to a pseudo terminal.
-
-Usage:
-    python3 tp3_compile.py <MAINFILE> [WORKDIR]
 
 WORKDIR must contain lowercase host filenames: turbo.com, turbo.msg,
 turbo.ovr plus the source (<mainfile>.pas) and any $I includes. tnylpo maps
 CP/M names such as FORMAT.PAS to lowercase host files. The script checks
 for the lowercase source before starting Turbo and fails early if missing.
 
-Output is <MAINFILE>.COM in WORKDIR.
+Output is <mainfile>.com in WORKDIR.
+
+Usage:
+    python3 compile_tp3.py FORMAT --workdir=/tmp --tpa=60
+    python3 compile_tp3.py FORMAT --workdir=/tmp
+    python3 compile_tp3.py FORMAT --workdir=/tmp --end=EC00
 """
 
+import argparse
 import os
 import pty
 import select
@@ -23,7 +27,7 @@ import sys
 import time
 
 
-def compile_pascal(name: str, workdir: str) -> bool:
+def compile_pascal(name: str, workdir: str, end_hex: str | None = None) -> bool:
     """Run the TP3 IDE and compile <name>.PAS to <name>.COM.
 
     Returns True when the compiler reported success.
@@ -90,6 +94,9 @@ def compile_pascal(name: str, workdir: str) -> bool:
     send(name + "\r")      # filename prompt; terminate <name> with <CR>
     send("O")              # main menu: compiler Options
     send("C")              # output -> Com-file (instead of memory)
+    if end_hex:
+        send("E")          # options submenu: change End address
+        send(end_hex + "\r")
     send("Q")              # Quit the options submenu
     send("C", 4.0)         # main menu: Compile (writes <name>.com)
 
@@ -106,17 +113,37 @@ def compile_pascal(name: str, workdir: str) -> bool:
     return ok
 
 
+def tpa_end_hex(tpa: int) -> str:
+    """Return TP3 End address for a TPA size given in KiB."""
+    if not 32 <= tpa <= 63:
+        raise ValueError(f"--tpa must be 32..63 KiB, got {tpa}")
+    return f"{(tpa - 1) * 1024:X}"
+
+
 def main() -> None:
-    if len(sys.argv) not in (2, 3):
-        print(__doc__)
-        sys.exit(2)
-    name = sys.argv[1].upper()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("name", help="main source name")
+    parser.add_argument("--workdir", default=os.getcwd(), help="compile directory")
+    parser.add_argument("--tpa", type=int, help="TPA size in KiB (default: 48)")
+    parser.add_argument("--end", help="explicit End address")
+    args = parser.parse_args()
+    workdir = args.workdir
+
+    try:
+        tpa_end = tpa_end_hex(args.tpa if args.tpa is not None else 48)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    end_hex = args.end.upper() if args.end else tpa_end
+    if args.tpa is not None and args.end and end_hex != tpa_end:
+        parser.error(f"--tpa={args.tpa} implies End {tpa_end}, not {end_hex}")
+
+    name = args.name.upper()
     if name.endswith(".PAS"):
         name = name[:-4]
-    workdir = sys.argv[2] if len(sys.argv) == 3 else os.getcwd()
 
-    ok = compile_pascal(name, workdir)
-    print(f"{name.lower()}.com: {'PASS' if ok else 'FAIL'}")
+    ok = compile_pascal(name, workdir, end_hex)
+    print(f"{name.lower()}.com: {'PASS' if ok else 'FAIL'} (End {end_hex})")
     sys.exit(0 if ok else 1)
 
 
