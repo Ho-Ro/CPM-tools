@@ -1,7 +1,7 @@
 
 CPMTOOLS = tar.com tarz.com time.com gunzip.com grep.com be.com \
 u3.com unzip.com zip.com zipdir.com \
-diskedit.com format.com
+diskedit.com format.com exists.com
 
 TESTTOOLS = gunzipb.com gunzipu.com grep_tst.com
 
@@ -17,7 +17,7 @@ MAC = $(TNYLPO) mac
 ZAS = $(TNYLPO) zas
 ZMAC = $(TNYLPO) zmac
 ZSM4 = $(TNYLPO) zsm4
-LOAD = $(TNYLPO) load
+LOAubios.pasD = $(TNYLPO) load
 LINK = $(TNYLPO) link
 LINQ = $(TNYLPO) linq
 ZML = $(TNYLPO) zml
@@ -37,7 +37,7 @@ grep_tst.com: grep_tst.as Makefile
 time.com: time.asm
 	$(ZSM4) =time.asm
 	$(LINK) time
-	rm -f time.rel
+	rm -f time.rel time.sym
 
 tarz.com: tar.c Makefile
 	zcc --opt-code-speed=all +cpm -o $@ $<
@@ -61,7 +61,7 @@ zip.com: zip.z80 Makefile
 zipdir.com: zipdir.z80 Makefile
 	$(ZSM4) =zipdir.z80
 	$(LINK) zipdir
-	rm -f zipdir.rel
+	rm -f zipdir.rel zipdir.sym
 
 u3.com: u3.z80
 	$(ZSM4) =u3.z80
@@ -73,6 +73,11 @@ diskedit.com: diskedit.pas hexio.pas ubios.pas
 
 format.com: format.pas ubios.pas
 	$(COMPILE_TP3) $<
+
+exists.com: exists.mac
+	$(ZSM4) =exists
+	$(LINK) exists
+	rm -f exists.rel exists.sym
 
 # test files to compare buffered and unbuffered fgetc() anf fputc() speed of z88dk libc
 gunzipb.com: gunzip.c Makefile

@@ -54,7 +54,7 @@ Var
 
 Procedure Usage;
 begin
-  WriteLn( 'Usage: FORMAT drive: [/YES] [/INITDIR] [/FULL] [/VERBOSE]' );
+  WriteLn( 'Usage: FORMAT <DRIVE>: [/YES] [/INITDIR] [/FULL] [/VERBOSE]' );
   WriteLn( '  /YES      skip the "delete all data" question' );
   WriteLn( '  /INITDIR  prepare all directory tracks for timestamps' );
   WriteLn( '  /FULL     format complete disk, not only the directory tracks' );
@@ -187,9 +187,9 @@ begin { MAIN PROGRAM }
         end
       else
         begin
-          if ( Length( Arg ) in [1..2] ) and
+          if ( Length( Arg ) = 2 ) and
              ( UpCase( Arg[1] ) in ['A'..'P'] ) and
-             ( ( Length( Arg ) = 1 ) or ( Arg[2] = ':' ) ) then
+             ( Arg[2] = ':' ) then
             begin
               if Drive <> -1 then
                 begin
@@ -216,7 +216,7 @@ begin { MAIN PROGRAM }
   if not OptYes then
     begin
       Write( 'This will delete all data on drive ',
-             chr( Drive + $41 ), ':, proceed (N/y)? ' );
+             chr( Drive + $41 ), ':, proceed (Y/N)? ' );
       ReadLn( Answer );
       if Length( Answer ) = 0 then
         begin
@@ -259,4 +259,4 @@ begin { MAIN PROGRAM }
   i := Bdos( 37, 1 shl Drive );  { reset only the formatted drive }
   Bdos( 14, DefaultDrive )       { restore status before program call }
 end.
-
+

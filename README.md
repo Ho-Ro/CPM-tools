@@ -242,3 +242,20 @@ moves them to the current user area.
 
 Accidentally deleted files should be undeleted immediately so that the disk
 space used by the file is not overwritten by other disk operations.
+
+## exists
+
+`EXISTS.MAC` - Check file existence and set CP/M 3 Program Return Code (BDOS 108)
+
+    Usage:
+      EXISTS [d:]filename.ext
+      EXISTS /NOT [d:]filename.ext
+      EXISTS [d:]filename.ext /NOT
+
+    Return codes (BDOS 108 / P_CODE):
+      0000h = Success (subsequent ':' command in SUBMIT WILL run)
+      FF00h = Failure (subsequent ':' command in SUBMIT is SKIPPED)
+
+    Assemble & link with ZSM4 / LINK:
+      ZSM4 =EXISTS
+      LINK EXISTS

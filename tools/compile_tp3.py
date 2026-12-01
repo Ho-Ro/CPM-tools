@@ -26,13 +26,14 @@ import select
 import sys
 import time
 
+TPA=48
 
-def compile_pascal(name: str, workdir: str, end_hex: str | None = None) -> bool:
+def compile_pascal(name: str, workdir: str, end_hex: str, verbose: bool | None = None) -> bool:
     """Run the TP3 IDE and compile <name>.PAS to <name>.COM.
 
     Returns True when the compiler reported success.
     """
-    source = os.path.join(workdir, name.lower() + ".pas")
+    source = os.path.join(workdir, name + ".pas")
     if not os.path.isfile(source):
         hint = ""
         if os.path.isdir(workdir):
@@ -98,14 +99,12 @@ def compile_pascal(name: str, workdir: str, end_hex: str | None = None) -> bool:
         send("E")          # options submenu: change End address
         send(end_hex + "\r")
     send("Q")              # Quit the options submenu
-    send("C", 4.0)         # main menu: Compile (writes <name>.com)
-
+    send("C")              # main menu: Compile (writes <name>.com)
     transcript = bytes(buffer).decode("utf-8", "replace")
     ok = "Compiling  --> A:" in transcript and "Error" not in transcript
-    if not ok:
-        print(transcript[-2000:])
-
     send("Q")              # main menu: Quit
+    if not ok or verbose:
+        print(transcript[-2000:])
     try:
         os.kill(pid, 9)    # make sure no CP/M process is left behind
     except ProcessLookupError:
@@ -117,18 +116,18 @@ def tpa_end_hex(tpa: int) -> str:
     """Return TP3 End address for a TPA size given in KiB."""
     if not 32 <= tpa <= 63:
         raise ValueError(f"--tpa must be 32..63 KiB, got {tpa}")
-    return f"{(tpa - 1) * 1024:X}"
+    return f"{tpa * 1024 - 1:X}"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("name", help="main source name")
     parser.add_argument("--workdir", default=os.getcwd(), help="compile directory")
-    parser.add_argument("--tpa", type=int, help="TPA size in KiB (default: 48)")
+    parser.add_argument("--tpa", default=TPA, type=int, help=f"TPA size in KiB (default: {TPA})")
     parser.add_argument("--end", help="explicit End address")
+    parser.add_argument("--verbose", action = "store_true", help="show compiler output")
     args = parser.parse_args()
     workdir = args.workdir
-
     try:
         tpa_end = tpa_end_hex(args.tpa if args.tpa is not None else 48)
     except ValueError as exc:
@@ -138,12 +137,10 @@ def main() -> None:
     if args.tpa is not None and args.end and end_hex != tpa_end:
         parser.error(f"--tpa={args.tpa} implies End {tpa_end}, not {end_hex}")
 
-    name = args.name.upper()
-    if name.endswith(".PAS"):
+    name = args.name.lower()
+    if name.endswith(".pas"):
         name = name[:-4]
-
-    ok = compile_pascal(name, workdir, end_hex)
-    print(f"{name.lower()}.com: {'PASS' if ok else 'FAIL'} (End {end_hex})")
+    ok = compile_pascal(name, workdir, end_hex, args.verbose)
     sys.exit(0 if ok else 1)
 
 
